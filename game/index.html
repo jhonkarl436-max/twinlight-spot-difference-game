@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Almost Alike: The Lantern Rooms</title>
+  <style>
+    :root {
+      --bg-dark: #09131d;
+      --bg-panel: #112031;
+      --border-panel: #1e3651;
+      --gold: #d4af37;
+      --gold-hover: #f3c653;
+      --amber: #f59e0b;
+      --cream: #fbf8f2;
+      --cream-muted: #94a3b8;
+      --red: #ef4444;
+      --green: #22c55e;
+      --shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--cream);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #app {
+      width: 1280px;
+      height: 720px;
+      background: var(--bg-dark);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 50px rgba(0,0,0,0.8);
+      border: 1px solid var(--border-panel);
+    }
+
+    /* Slim Top HUD Bar */
+    .hud-bar {
+      height: 52px;
+      background: var(--bg-panel);
+      border-bottom: 2px solid var(--border-panel);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 14px;
+    }
+
+    .hud-title {
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .hud-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(212, 175, 55, 0.2);
+    }
+
+    .hud-item span {
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .counter-highlight {
+      font-size: 18px;
+      color: var(--amber) !important;
+      font-weight: 800;
+    }
+
+    .timer {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .urgency-red {
+      color: var(--red) !important;
+      animation: pulse-red 1s infinite alternate;
+    }
+
+    @keyframes pulse-red {
+      0% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0.6; transform: scale(1.05); }
+    }
+
+    .hud-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .hud-btn {
+      background: linear-gradient(135deg, #1e3651, #112031);
+      color: var(--cream);
+      border: 1px solid var(--gold);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hud-btn:hover {
+      background: var(--gold);
+      color: var(--bg-dark);
+      box-shadow: 0 0 10px rgba(212, 175, 55, 0.4);
+    }
+
+    .hud-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Canvas Panels Section */
+    .panels-container {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 24px;
+      padding: 12px 24px;
+      background: radial-gradient(circle at center, #101d2c 0%, #09131d 100%);
+    }
+
+    .panel-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+    }
+
+    .panel-label {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: var(--cream-muted);
+      text-transform: uppercase;
+    }
+
+    canvas {
+      width: 600px;
+      height: 520px;
+      background: #050a10;
+      border: 3px solid var(--border-panel);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      cursor: crosshair;
+    }
+
+    /* Gold ring markers styling hooks */
+    .gold-marker {
+      position: absolute;
+      border: 2px solid var(--gold);
+      border-radius: 50%;
+      pointer-events: none;
+      box-shadow: 0 0 8px var(--gold);
+      animation: marker-pop 0.3s ease-out;
+    }
+
+    @keyframes marker-pop {
+      0% { transform: scale(0.5); opacity: 0; }
+      70% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Bottom Strip Section */
+    .bottom-strip {
+      height: 56px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-panel);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 20px;
+      gap: 4px;
+    }
+
+    .scene-strip {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      overflow-x: auto;
+    }
+
+    .scene-chip {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border-panel);
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      cursor: pointer;
+      color: var(--cream-muted);
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .scene-chip.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(212, 175, 55, 0.1);
+    }
+
+    .scene-chip.completed {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .log-line {
+      font-size: 12px;
+      color: var(--cream-muted);
+      font-style: italic;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(5, 10, 16, 0.85);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+    }
+
+    .overlay.hidden {
+      display: none !important;
+    }
+
+    .modal {
+      background: var(--bg-panel);
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 32px;
+      width: 650px;
+      max-width: 90%;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 20px;
+    }
+
+    .modal h1 {
+      font-size: 32px;
+      color: var(--gold);
+      margin-bottom: -10px;
+    }
+
+    .modal .subtitle {
+      font-size: 16px;
+      color: var(--cream-muted);
+      font-style: italic;
+      letter-spacing: 2px;
+    }
+
+    .modal h2 {
+      font-size: 26px;
+      color: var(--gold);
+    }
+
+    .modal h3 {
+      font-size: 16px;
+      color: var(--amber);
+      margin-bottom: 6px;
+    }
+
+    .how-to {
+      background: rgba(0,0,0,0.3);
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.4;
+      text-align: left;
+      width: 100%;
+      border-left: 3px solid var(--gold);
+    }
+
+    .difficulty-select {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      gap: 8px;
+    }
+
+    .diff-buttons {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .diff-btn {
+      flex: 1;
+      background: #192b3f;
+      border: 1px solid var(--border-panel);
+      color: var(--cream);
+      padding: 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .diff-btn.active {
+      background: var(--gold);
+      color: var(--bg-dark);
+      border-color: var(--gold);
+    }
+
+    .scene-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+
+    .scene-card {
+      background: #16283b;
+      border: 1px solid var(--border-panel);
+      border-radius: 6px;
+      padding: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .scene-card:hover {
+      border-color: var(--gold);
+      background: #1e3651;
+    }
+
+    .scene-card.active {
+      border-color: var(--gold);
+      background: rgba(212, 175, 55, 0.2);
+      color: var(--gold);
+    }
+
+    .primary-btn {
+      background: var(--gold);
+      color: var(--bg-dark);
+      border: none;
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+    }
+
+    .primary-btn:hover {
+      background: var(--gold-hover);
+      box-shadow: 0 0 15px rgba(212, 175, 55, 0.5);
+    }
+
+    .secondary-btn {
+      background: transparent;
+      color: var(--cream);
+      border: 1px solid var(--border-panel);
+      padding: 8px 20px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+    }
+
+    .secondary-btn:hover {
+      border-color: var(--cream);
+      background: rgba(255,255,255,0.05);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Slim Top HUD Bar -->
+    <header class="hud-bar">
+      <div class="hud-title">
+        <span>🏮 Almost Alike</span>
+      </div>
+      <div class="hud-group">
+        <div class="hud-item">Scene: <span id="hudScene">Lantern Hall</span></div>
+        <div class="hud-item">Remaining: <span id="hudLeft" class="counter-highlight">5</span></div>
+        <div class="hud-item">Time: <span id="hudTimer" class="timer">02:00</span></div>
+        <div class="hud-item">Score: <span id="hudScore">0</span></div>
+        <div class="hud-item" id="hudStreak" title="Streak Flame">🔥 x0</div>
+        <div class="hud-item" id="hudHearts" title="Hearts">❤️❤️❤️</div>
+      </div>
+      <div class="hud-buttons">
+        <button id="btnHint" class="hud-btn" title="Hint">💡 Hint</button>
+        <button id="btnFlicker" class="hud-btn" title="Flicker">🕯️ Flicker</button>
+        <button id="btnLens" class="hud-btn" title="Magnifier Lens">🔍 Lens</button>
+        <button id="btnPause" class="hud-btn" title="Pause">⏸️ Pause</button>
+      </div>
+    </header>
+
+    <!-- Canvas Panels Section -->
+    <div class="panels-container">
+      <div class="panel-wrap">
+        <div class="panel-label">Original</div>
+        <canvas id="panelA" width="600" height="520"></canvas>
+      </div>
+      <div class="panel-wrap">
+        <div class="panel-label">Almost</div>
+        <canvas id="panelB" width="600" height="520"></canvas>
+      </div>
+    </div>
+
+    <!-- Bottom Strip Section -->
+    <footer class="bottom-strip">
+      <div id="sceneStrip" class="scene-strip"></div>
+      <div id="logLine" class="log-line">Welcome to The Lantern Rooms. Spot the differences between the rooms!</div>
+    </footer>
+
+    <!-- Overlays -->
+    <!-- Start Overlay -->
+    <div id="overlayStart" class="overlay">
+      <div class="modal">
+        <h1>Almost Alike</h1>
+        <div class="subtitle">The Lantern Rooms</div>
+        <div class="how-to">
+          <h3>How to Play</h3>
+          <p>Compare the Original and Almost lantern rooms side by side. Click on any difference in either panel. Correct clicks reveal gold ring markers. Wrong clicks cost hearts and time!</p>
+        </div>
+        <div class="difficulty-select">
+          <h3>Select Difficulty</h3>
+          <div class="diff-buttons">
+            <button class="diff-btn active" data-diff="Easy">Easy</button>
+            <button class="diff-btn" data-diff="Normal">Normal</button>
+            <button class="diff-btn" data-diff="Hard">Hard</button>
+          </div>
+        </div>
+        <div style="width: 100%;">
+          <h3>Select Room</h3>
+          <div id="startSceneGrid" class="scene-grid"></div>
+        </div>
+        <button id="btnStartGame" class="primary-btn">Enter Lantern Rooms</button>
+      </div>
+    </div>
+
+    <!-- Win Overlay -->
+    <div id="overlayWin" class="overlay hidden">
+      <div class="modal">
+        <h2>Room Mastered!</h2>
+        <p id="winStats">Score: 0 | Time Left: 02:00</p>
+        <button id="btnNextScene" class="primary-btn">Next Room</button>
+        <button id="btnWinMenu" class="secondary-btn">Main Menu</button>
+      </div>
+    </div>
+
+    <!-- Lose Overlay -->
+    <div id="overlayLose" class="overlay hidden">
+      <div class="modal">
+        <h2>Lanterns Faded...</h2>
+        <p>You ran out of time or hearts in the lantern rooms.</p>
+        <button id="btnRetry" class="primary-btn">Try Again</button>
+        <button id="btnLoseMenu" class="secondary-btn">Main Menu</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlayPause" class="overlay hidden">
+      <div class="modal">
+        <h2>Game Paused</h2>
+        <button id="btnResume" class="primary-btn">Resume</button>
+        <button id="btnRestart" class="secondary-btn">Restart Room</button>
+        <button id="btnPauseMenu" class="secondary-btn">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Game Module Script -->
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
